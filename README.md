@@ -59,7 +59,7 @@ You can also edit `docs/specs/` by hand when you skip OpenSpec. CI lint keeps th
 | `openspec-matt base <change>` | Fingerprint the stories a change's deltas touch |
 | `openspec-matt archive <change>` | Merge the change's story deltas into `docs/specs/` (all or nothing) |
 | `openspec-matt archive <change> --commit` | Commit the change with the golden files, then delete it |
-| `openspec-matt lint` | Fail on spec format, duplicate story names, ADR file names or numbers, and changes left in `openspec/changes/archive/` or `openspec/specs/`; warn on long ADRs and glossary entries |
+| `openspec-matt lint` | Fail on spec format, duplicate story names, story deltas in active changes that archive would refuse, ADR file names or numbers, and changes left in `openspec/changes/archive/` or `openspec/specs/`; warn on long ADRs and glossary entries, and on dates and change history in living specs |
 | `openspec-matt bootstrap <capability...>` | Create empty living specs for `matt-bootstrap` to fill |
 
 ## Living spec format

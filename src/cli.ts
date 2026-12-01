@@ -14,7 +14,7 @@ Usage:
   openspec-matt base <change>              record fingerprints of the stories a change touches
   openspec-matt archive <change>           merge the change's story deltas into docs/specs/
   openspec-matt archive <change> --commit  commit the change with the golden files, then delete it
-  openspec-matt lint                       check docs/specs, docs/adr and GLOSSARY.md
+  openspec-matt lint                       check docs/specs, docs/adr, GLOSSARY.md and active story deltas
   openspec-matt bootstrap <capability...>  create empty living specs for the matt-bootstrap skill to fill
 `;
 

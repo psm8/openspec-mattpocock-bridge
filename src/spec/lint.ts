@@ -56,8 +56,7 @@ export function lintLivingSpec(text: string, file = ""): Finding[] {
     const body = lines.slice(h.line + 1, end).join("\n");
     const scenarios = all.filter((x) => x.level === 4 && x.line > h.line && x.line < end && x.text.startsWith("Scenario:"));
     const beforeScenarios = lines.slice(h.line + 1, scenarios[0]?.line ?? end).join("\n");
-    if (!STORY_SENTENCE.test(beforeScenarios)) error("story-sentence", h.line + 1, `story '${name}' needs 'As a <actor>, I want <feature>, so that <benefit>'`);
-    if (!SHALL.test(beforeScenarios)) error("story-shall", h.line + 1, `story '${name}' needs a SHALL (or MUST) line`);
+    for (const f of storyBodyFindings(name, beforeScenarios)) error(f.code, h.line + 1, f.message);
     if (scenarios.length === 0 && body) error("story-scenario", h.line + 1, `story '${name}' needs at least one '#### Scenario:'`);
     else if (scenarios.length === 0) error("story-scenario", h.line + 1, `story '${name}' is empty`);
   }
@@ -71,6 +70,19 @@ export function lintLivingSpec(text: string, file = ""): Finding[] {
   }
 
   return findings.sort((a, b) => a.line - b.line);
+}
+
+/** The rules a story body (the text before its first scenario) must meet, in a living spec and in a delta. */
+export function storyBodyFindings(name: string, beforeScenarios: string): { code: string; message: string }[] {
+  const findings: { code: string; message: string }[] = [];
+  if (!STORY_SENTENCE.test(beforeScenarios)) {
+    findings.push({
+      code: "story-sentence",
+      message: `story '${name}' needs 'As a <actor>, I want <feature>, so that <benefit>'; start with 'As a' or 'As an' ('As an on-call engineer', not 'As the on-call engineer')`,
+    });
+  }
+  if (!SHALL.test(beforeScenarios)) findings.push({ code: "story-shall", message: `story '${name}' needs a SHALL (or MUST) line` });
+  return findings;
 }
 
 function firstContentLine(lines: string[]): number {

@@ -4,16 +4,22 @@ import { SPECS_DIR } from "../change.js";
 import { lintAdrs } from "../lint/adr.js";
 import type { Finding } from "../lint/finding.js";
 import { lintGlossary } from "../lint/glossary.js";
+import { lintDelta } from "../delta/lint.js";
+import { lintHistoricalLanguage } from "../spec/history.js";
 import { lintLivingSpec } from "../spec/lint.js";
 
-/** Lints every golden file under `root`: living specs, ADR numbering/size and the glossary. */
+/**
+ * Lints every golden file under `root` (living specs, ADR numbering/size, the glossary) and the
+ * story deltas of active changes.
+ */
 export function lintRepo(root: string): Finding[] {
   const findings: Finding[] = [];
 
   const specs = join(root, SPECS_DIR);
   if (existsSync(specs)) {
     for (const name of readdirSync(specs).filter((n) => n.endsWith(".md")).sort()) {
-      findings.push(...lintLivingSpec(readFileSync(join(specs, name), "utf8"), `${SPECS_DIR}/${name}`));
+      const text = readFileSync(join(specs, name), "utf8");
+      findings.push(...lintLivingSpec(text, `${SPECS_DIR}/${name}`), ...lintHistoricalLanguage(text, `${SPECS_DIR}/${name}`));
     }
   }
 
@@ -31,8 +37,36 @@ export function lintRepo(root: string): Finding[] {
     if (existsSync(path)) findings.push(...lintGlossary(readFileSync(path, "utf8"), glossary));
   }
 
+  findings.push(...lintActiveDeltas(root));
   findings.push(...lintLeftovers(root));
   return findings;
+}
+
+/** Story deltas of changes still in openspec/changes/<name>/specs/; archived ones are checked by archive itself. */
+function lintActiveDeltas(root: string): Finding[] {
+  const changes = join(root, "openspec/changes");
+  if (!existsSync(changes)) return [];
+  const findings: Finding[] = [];
+  const names = readdirSync(changes, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && e.name !== "archive")
+    .map((e) => e.name)
+    .sort();
+  for (const name of names) {
+    for (const rel of markdownFiles(join(changes, name, "specs"))) {
+      const file = `openspec/changes/${name}/specs/${rel}`;
+      findings.push(...lintDelta(readFileSync(join(root, file), "utf8"), file));
+    }
+  }
+  return findings;
+}
+
+function markdownFiles(dir: string, prefix = ""): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap((e) =>
+      e.isDirectory() ? markdownFiles(join(dir, e.name), `${prefix}${e.name}/`) : e.name.endsWith(".md") ? [`${prefix}${e.name}`] : [],
+    );
 }
 
 /**

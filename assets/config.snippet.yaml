@@ -28,7 +28,9 @@ operations:
         Update the living specs' other sections (Problem Statement, Solution, Implementation
         Decisions, Testing Decisions, Out of Scope, Further Notes) from proposal.md and design.md.
         One place per decision: a decision with an ADR appears only as "<decision>. See ADR-NNNN".
-        Keep existing text where it is still true.
+        Keep existing text where it is still true. Write the current design only: no dates, no
+        "was changed", "previously" or "no longer", no experiment results or ticket history; those
+        stay in git, ADRs, experiments and the tracker. `openspec-matt lint` warns on them.
       - >-
         Re-check every ADR this branch added or changed: keep it only if it is hard to reverse,
         surprising without context, and a real trade-off; otherwise fold it into the spec's
