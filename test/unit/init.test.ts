@@ -55,6 +55,40 @@ describe("init", () => {
   });
 });
 
+describe("init on a repo that already uses openspec-matt", () => {
+  const github = () => {
+    mkdirSync(join(root, "openspec"));
+    mkdirSync(join(root, ".github/workflows"), { recursive: true });
+  };
+
+  it("skips the bootstrap skill once docs/specs has a living spec", () => {
+    github();
+    mkdirSync(join(root, "docs/specs"), { recursive: true });
+    writeFileSync(join(root, "docs/specs/checkout.md"), "# Checkout\n");
+    const report = init(root);
+
+    expect(existsSync(join(root, ".agents/skills/matt-bootstrap"))).toBe(false);
+    expect(report.next.join("\n")).not.toContain("matt-bootstrap");
+  });
+
+  it("skips its workflow when another workflow already runs openspec-matt lint", () => {
+    github();
+    writeFileSync(join(root, ".github/workflows/docs.yml"), "jobs:\n  docs:\n    steps:\n      - run: npx -y openspec-matt@0 lint\n");
+    const report = init(root);
+
+    expect(existsSync(join(root, ".github/workflows/openspec-matt.yml"))).toBe(false);
+    expect(report.done.join("\n")).toContain("docs.yml already runs openspec-matt lint");
+  });
+
+  it("refreshes its own workflow on a re-run", () => {
+    github();
+    writeFileSync(join(root, ".github/workflows/openspec-matt.yml"), "old: npx openspec-matt@0 lint\n");
+    init(root);
+
+    expect(readFileSync(join(root, ".github/workflows/openspec-matt.yml"), "utf8")).not.toContain("old:");
+  });
+});
+
 describe("bootstrap and lintRepo", () => {
   it("creates empty specs that lint clean, and reports golden-file problems", () => {
     expect(bootstrap(root, ["checkout", "user-auth"])).toEqual(["docs/specs/checkout.md", "docs/specs/user-auth.md"]);

@@ -25,8 +25,10 @@ npx openspec-matt init --install-matt
 - copies the `matt` and `matt-lite` schemas into `openspec/schemas/`;
 - sets `openspec/config.yaml` (default schema, context, archive guidance);
 - creates `docs/specs/`;
-- adds a CI lint job;
+- adds a CI lint job, unless a CI file already runs `openspec-matt lint`;
 - installs Matt's skills, pinned in `skills-lock.json`.
+
+Re-run `init` after upgrading to refresh the schemas and guidance. It keeps your config and context, and adds the `matt-bootstrap` skill only while `docs/specs/` has no living spec.
 
 Then run Matt's `/setup-matt-pocock-skills` to pick your issue tracker.
 
