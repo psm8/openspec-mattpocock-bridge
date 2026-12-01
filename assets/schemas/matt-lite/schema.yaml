@@ -36,7 +36,10 @@ artifacts:
       Each requirement body is a user story:
       `As a <actor>, I want <feature>, so that <benefit>.` plus a SHALL/MUST
       line (under 500 characters), then at least one `#### Scenario:` with
-      WHEN and THEN steps.
+      WHEN and THEN steps. Start with "As a" or "As an" ("As an on-call
+      engineer", not "As the on-call engineer"); `openspec-matt lint` checks it.
+      - Describe the target behaviour only, no dates or change history: the
+        body is copied verbatim into the living spec.
       - MODIFIED: copy the whole `### Story:` block from the living spec, change
         `Story` to `Requirement`, keep the name exactly, then edit.
       - REMOVED: `### Requirement: <name>` plus **Reason** and **Migration**.

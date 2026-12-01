@@ -1,12 +1,19 @@
 {
   "name": "openspec-matt",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Use OpenSpec 2.0's stock workflow with Matt Pocock's skills; archive turns each change into a living spec, GLOSSARY.md and ADRs.",
   "license": "Apache-2.0",
   "type": "module",
-  "bin": { "openspec-matt": "dist/cli.js" },
-  "files": ["dist", "assets"],
-  "engines": { "node": ">=22.12" },
+  "bin": {
+    "openspec-matt": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "assets"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "prepublishOnly": "npm run build && npm test",
