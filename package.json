@@ -1,6 +1,6 @@
 {
   "name": "openspec-matt",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Use OpenSpec 2.0's stock workflow with Matt Pocock's skills; archive turns each change into a living spec, GLOSSARY.md and ADRs.",
   "license": "Apache-2.0",
   "type": "module",

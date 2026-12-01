@@ -1,5 +1,5 @@
 import { execFileSync, execSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Scalar, parseDocument, type Document } from "yaml";
@@ -54,19 +54,22 @@ export function init(root: string, options: InitOptions = {}): InitReport {
 
   const ci = options.ci ?? detectCi(root);
   if (ci === "github") {
-    copyAsset("ci/github-action.yml", join(root, ".github/workflows/openspec-matt.yml"));
-    report.done.push("added .github/workflows/openspec-matt.yml (golden-file lint)");
+    addCi(root, report, "ci/github-action.yml", ".github/workflows/openspec-matt.yml", [".github/workflows"]);
   } else if (ci === "gitlab") {
-    copyAsset("ci/gitlab-ci.yml", join(root, ".gitlab/openspec-matt.yml"));
-    report.done.push("added .gitlab/openspec-matt.yml");
-    report.next.push("add to .gitlab-ci.yml:  include: { local: .gitlab/openspec-matt.yml }");
+    if (addCi(root, report, "ci/gitlab-ci.yml", ".gitlab/openspec-matt.yml", [".gitlab-ci.yml", ".gitlab"])) {
+      report.next.push("add to .gitlab-ci.yml:  include: { local: .gitlab/openspec-matt.yml }");
+    }
   }
 
-  copyAsset("skills/matt-bootstrap/SKILL.md", join(root, ".agents/skills/matt-bootstrap/SKILL.md"));
-  if (existsSync(join(root, ".claude"))) {
-    copyAsset("skills/matt-bootstrap/SKILL.md", join(root, ".claude/skills/matt-bootstrap/SKILL.md"));
+  // The skill drafts the first living specs; once there are any, it has nothing left to do.
+  const hasSpecs = readdirSync(specs).some((name) => name.endsWith(".md"));
+  if (!hasSpecs) {
+    copyAsset("skills/matt-bootstrap/SKILL.md", join(root, ".agents/skills/matt-bootstrap/SKILL.md"));
+    if (existsSync(join(root, ".claude"))) {
+      copyAsset("skills/matt-bootstrap/SKILL.md", join(root, ".claude/skills/matt-bootstrap/SKILL.md"));
+    }
+    report.done.push("added the matt-bootstrap skill");
   }
-  report.done.push("added the matt-bootstrap skill");
 
   // --copy: the skills CLI's symlinks are absolute paths, which break for anyone else who clones the repo.
   // -a codex writes the universal .agents/skills (read by most agents); claude-code adds .claude/skills,
@@ -83,7 +86,9 @@ export function init(root: string, options: InitOptions = {}): InitReport {
   if (existsSync(join(root, "CONTEXT.md")) && !existsSync(join(root, "GLOSSARY.md"))) {
     report.next.push("rename CONTEXT.md to GLOSSARY.md (Matt's current name):  git mv CONTEXT.md GLOSSARY.md");
   }
-  report.next.push("optional, for an existing codebase: ask your agent to run the matt-bootstrap skill to draft docs/specs/");
+  if (!hasSpecs) {
+    report.next.push("optional, for an existing codebase: ask your agent to run the matt-bootstrap skill to draft docs/specs/");
+  }
   return report;
 }
 
@@ -109,6 +114,33 @@ function mergeConfig(root: string): void {
   // OpenSpec only accepts guidance as a list of strings; copy our node as-is to keep its formatting.
   doc.setIn(["operations", "archive", "guidance"], ours.getIn(["operations", "archive", "guidance"], true));
   writeFileSync(path, doc.toString({ lineWidth: 0 }));
+}
+
+/**
+ * Writes our CI file, or refreshes it on a re-run, unless another CI file already runs
+ * `openspec-matt lint`: a second job would only lint twice. Returns whether the file was written.
+ */
+function addCi(root: string, report: InitReport, asset: string, target: string, searched: string[]): boolean {
+  const existing = existsSync(join(root, target))
+    ? undefined
+    : searched.flatMap((rel) => ciFiles(root, rel)).find((rel) => /openspec-matt(@[\w.]+)? lint/.test(readFileSync(join(root, rel), "utf8")));
+  if (existing) {
+    report.done.push(`skipped ${target}: ${existing.split("/").pop()} already runs openspec-matt lint`);
+    return false;
+  }
+  copyAsset(asset, join(root, target));
+  report.done.push(`added ${target} (golden-file lint)`);
+  return true;
+}
+
+/** `rel` itself when it is a file, or the YAML files directly inside it when it is a directory. */
+function ciFiles(root: string, rel: string): string[] {
+  const path = join(root, rel);
+  if (!existsSync(path)) return [];
+  if (!statSync(path).isDirectory()) return [rel];
+  return readdirSync(path)
+    .filter((name) => /\.ya?ml$/.test(name))
+    .map((name) => `${rel}/${name}`);
 }
 
 function detectCi(root: string): "github" | "gitlab" | "none" {
