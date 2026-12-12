@@ -6,7 +6,7 @@ Use [OpenSpec](https://github.com/Fission-AI/OpenSpec) 2.0's stock workflow with
 - **Matt's skills run inside them:**
   - `grilling` and `domain-modeling` come first;
   - `to-tickets` publishes the work to your tracker;
-  - `tdd` and `code-review` run per ticket.
+  - each ticket is built test-first (`tdd` is installed for that), then `code-review` runs.
 - **Archive turns the change into golden files and deletes the rest:**
   - `docs/specs/<capability>.md`: a living spec per capability, readable by business and new developers;
   - `GLOSSARY.md` and `docs/adr/`: written during grilling;
@@ -26,7 +26,9 @@ npx openspec-matt init --install-matt
 - sets `openspec/config.yaml` (default schema, context, archive guidance);
 - creates `docs/specs/`;
 - adds a CI lint job, unless a CI file already runs `openspec-matt lint`;
-- installs Matt's skills, pinned in `skills-lock.json`.
+- installs Matt's skills, pinned in `skills-lock.json`, for the harnesses `openspec init` set up.
+
+Skills go where each harness reads them: `.claude/skills` for Claude Code, the shared `.agents/skills` for Codex and most others. `init` reads the harness list `openspec init` wrote; pass `--agents claude-code,codex` (skills CLI agent ids) to choose yourself. A repo that brings its own test-first or review skill can leave Matt's out with `--skip tdd`.
 
 Re-run `init` after upgrading to refresh the schemas and guidance. It keeps your config and context, and adds the `matt-bootstrap` skill only while `docs/specs/` has no living spec.
 
@@ -40,7 +42,7 @@ Have an existing codebase with no specs? Ask your agent to run the `matt-bootstr
    - The agent grills you until you share an understanding, writing `GLOSSARY.md` and ADRs as terms and decisions settle.
    - It then writes the change folder: `proposal.md`, story deltas under `specs/`, `design.md`.
    - You review in the session and say "go". The work becomes tickets in your tracker, and `tasks.md` becomes one link per ticket.
-2. **`/openspec-apply-change`.** Ticket by ticket, test-first, ticking `tasks.md`.
+2. **`/openspec-apply-change`.** Ticket by ticket, test-first. A ticket's box in `tasks.md` is ticked when its work is merged, or without pull requests when its review passes.
 3. **`/openspec-archive-change`.** It runs as usual. You choose *Archive without syncing*, because `openspec/specs/` stays empty, and the change moves to `openspec/changes/archive/`. The archive guidance in `config.yaml` then has the agent run `openspec-matt archive`, which:
    - merges the story deltas into `docs/specs/`;
    - has the agent update the spec's prose sections and re-check new ADRs;

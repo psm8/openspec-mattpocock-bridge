@@ -128,6 +128,7 @@ apply:
   tracks: tasks.md
   instruction: |
     Work through tasks.md one ticket at a time, in order. For each ticket: read
-    it from the tracker, implement it test-first (the `tdd` skill), run the
-    `code-review` skill, then tick its box here. Clear context between tickets
-    when the session gets long. Pause on blockers or open questions.
+    it from the tracker, implement it test-first at agreed seams, and run the
+    `code-review` skill. Tick its box here when its work is merged; without pull
+    requests, when its review passes. Clear context between tickets when the
+    session gets long. Pause on blockers or open questions.

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { init } from "../../src/commands/init.js";
+import { ASSETS, MATT_SKILLS, init, mattInstallArgs } from "../../src/commands/init.js";
 import { bootstrap } from "../../src/commands/bootstrap.js";
 import { lintRepo } from "../../src/commands/lint.js";
 import { UsageError } from "../../src/change.js";
@@ -30,6 +30,7 @@ describe("init", () => {
     expect(existsSync(join(root, "docs/specs"))).toBe(true);
     expect(existsSync(join(root, ".github/workflows/openspec-matt.yml"))).toBe(true);
     expect(existsSync(join(root, ".agents/skills/matt-bootstrap/SKILL.md"))).toBe(true);
+    expect(existsSync(join(root, ".claude/skills/matt-bootstrap"))).toBe(false);
     const config = parse(readFileSync(join(root, "openspec/config.yaml"), "utf8"));
     expect(config.schema).toBe("matt");
     expect(config.operations.archive.guidance).toEqual(expect.arrayContaining([expect.stringContaining("openspec-matt archive")]));
@@ -87,6 +88,73 @@ describe("init on a repo that already uses openspec-matt", () => {
 
     expect(readFileSync(join(root, ".github/workflows/openspec-matt.yml"), "utf8")).not.toContain("old:");
   });
+});
+
+describe("harness selection", () => {
+  const target = (lines: string) => {
+    mkdirSync(join(root, "openspec"));
+    mkdirSync(join(root, ".agents/skills"), { recursive: true });
+    writeFileSync(join(root, ".agents/skills/.openspec-target"), lines);
+  };
+  const agents = (args: string[]) => args.slice(args.indexOf("-a") + 1, args.indexOf("--copy"));
+
+  it("installs only for the harnesses OpenSpec set up", () => {
+    target("claude own-files\n");
+    expect(agents(mattInstallArgs(root))).toEqual(["claude-code"]);
+
+    init(root, { ci: "none" });
+    expect(existsSync(join(root, ".claude/skills/matt-bootstrap/SKILL.md"))).toBe(true);
+    expect(existsSync(join(root, ".agents/skills/matt-bootstrap"))).toBe(false);
+  });
+
+  it("maps every listed OpenSpec tool to a skills CLI agent", () => {
+    target("claude own-files\ncodex\ncursor\n");
+    expect(agents(mattInstallArgs(root))).toEqual(["claude-code", "codex", "cursor"]);
+  });
+
+  it("falls back to the universal .agents/skills when OpenSpec recorded no harness", () => {
+    mkdirSync(join(root, "openspec"));
+    expect(agents(mattInstallArgs(root))).toEqual(["codex"]);
+  });
+
+  it("lets --agents override what OpenSpec recorded", () => {
+    target("claude own-files\n");
+    expect(agents(mattInstallArgs(root, { agents: ["codex"] }))).toEqual(["codex"]);
+  });
+
+  it("always copies, because the skills CLI's symlinks are absolute paths", () => {
+    expect(mattInstallArgs(root)).toContain("--copy");
+  });
+});
+
+describe("Matt's skills", () => {
+  const skills = (args: string[]) => args.slice(args.indexOf("-s") + 1, args.indexOf("-a"));
+
+  it("installs neither implement nor diagnosing-bugs by default", () => {
+    expect(MATT_SKILLS).not.toContain("implement");
+    expect(MATT_SKILLS).not.toContain("diagnosing-bugs");
+    expect(skills(mattInstallArgs(root))).toEqual(MATT_SKILLS);
+  });
+
+  it("skips the skills a repo replaces", () => {
+    expect(skills(mattInstallArgs(root, { skip: ["tdd"] }))).toEqual(MATT_SKILLS.filter((name) => name !== "tdd"));
+  });
+
+  it("rejects a skip name it does not install", () => {
+    expect(() => mattInstallArgs(root, { skip: ["implement"] })).toThrow(UsageError);
+  });
+});
+
+describe("apply instructions", () => {
+  for (const schema of ["matt", "matt-lite"]) {
+    it(`${schema} asks for test-first work without naming a skill, and ticks on merge`, () => {
+      const apply = parse(readFileSync(join(ASSETS, "schemas", schema, "schema.yaml"), "utf8")).apply.instruction.replace(/\s+/g, " ") as string;
+      expect(apply).not.toContain("`tdd`");
+      expect(apply).toContain("test-first");
+      expect(apply).toContain("`code-review`");
+      expect(apply).toMatch(/merged; without pull requests, when its review passes/);
+    });
+  }
 });
 
 describe("bootstrap and lintRepo", () => {
