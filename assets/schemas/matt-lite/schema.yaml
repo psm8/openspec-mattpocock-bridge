@@ -69,6 +69,7 @@ apply:
   requires: [tasks]
   tracks: tasks.md
   instruction: |
-    Implement the ticket test-first (the `tdd` skill), tick its acceptance
-    criteria in the tracker as you go, run the `code-review` skill, then tick
-    the box in tasks.md.
+    Implement the ticket test-first at agreed seams, tick its acceptance
+    criteria in the tracker as you go, and run the `code-review` skill. Tick
+    the box in tasks.md when the work is merged; without pull requests, when
+    its review passes.

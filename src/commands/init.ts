@@ -11,20 +11,30 @@ export const MATT_SKILLS = [
   "grilling",
   "domain-modeling",
   "to-tickets",
-  "implement",
   "tdd",
   "code-review",
-  "diagnosing-bugs",
   "setup-matt-pocock-skills",
 ];
 export const SKILLS_CLI = "skills@1.9.0";
 
 const CONTEXT_MARKER = "This project uses openspec-matt";
 
-export interface InitOptions {
+export interface InitOptions extends InstallOptions {
   ci?: "github" | "gitlab" | "none";
   installMatt?: boolean;
 }
+
+export interface InstallOptions {
+  /** skills CLI agent ids; default: the harnesses `openspec init` recorded. */
+  agents?: string[];
+  /** Matt's skills the repo replaces with its own. */
+  skip?: string[];
+}
+
+/** `openspec init` lists the harnesses it set up here, one OpenSpec tool id per line. */
+const OPENSPEC_TARGET = ".agents/skills/.openspec-target";
+/** The skills CLI's agent for the universal .agents/skills, which most harnesses read. */
+const UNIVERSAL_AGENT = "codex";
 
 export interface InitReport {
   done: string[];
@@ -64,21 +74,17 @@ export function init(root: string, options: InitOptions = {}): InitReport {
   // The skill drafts the first living specs; once there are any, it has nothing left to do.
   const hasSpecs = readdirSync(specs).some((name) => name.endsWith(".md"));
   if (!hasSpecs) {
-    copyAsset("skills/matt-bootstrap/SKILL.md", join(root, ".agents/skills/matt-bootstrap/SKILL.md"));
-    if (existsSync(join(root, ".claude"))) {
-      copyAsset("skills/matt-bootstrap/SKILL.md", join(root, ".claude/skills/matt-bootstrap/SKILL.md"));
+    for (const dir of skillDirs(harnesses(root, options))) {
+      copyAsset("skills/matt-bootstrap/SKILL.md", join(root, dir, "matt-bootstrap/SKILL.md"));
     }
     report.done.push("added the matt-bootstrap skill");
   }
 
-  // --copy: the skills CLI's symlinks are absolute paths, which break for anyone else who clones the repo.
-  // -a codex writes the universal .agents/skills (read by most agents); claude-code adds .claude/skills,
-  // the same layout `openspec init` uses. Without -a, --copy also fills folders for agents the repo doesn't use.
-  const install = ["-y", SKILLS_CLI, "add", "mattpocock/skills", "-s", ...MATT_SKILLS, "-a", "claude-code", "codex", "--copy", "-y"];
+  const install = mattInstallArgs(root, options);
   if (options.installMatt) {
-    // A fixed command string (no user input), run through the shell so npx's .cmd shim works on Windows.
+    // Arguments are validated ids, run through the shell so npx's .cmd shim works on Windows.
     execSync(`npx ${install.join(" ")}`, { cwd: root, stdio: "inherit" });
-    report.done.push(`installed Matt's skills (${MATT_SKILLS.join(", ")}), pinned in skills-lock.json`);
+    report.done.push(`installed Matt's skills (${install.slice(install.indexOf("-s") + 1, install.indexOf("-a")).join(", ")}), pinned in skills-lock.json`);
   } else {
     report.next.push(`install Matt's skills, pinned in skills-lock.json:  npx ${install.join(" ")}`);
   }
@@ -90,6 +96,33 @@ export function init(root: string, options: InitOptions = {}): InitReport {
     report.next.push("optional, for an existing codebase: ask your agent to run the matt-bootstrap skill to draft docs/specs/");
   }
   return report;
+}
+
+/**
+ * The skills CLI command that installs Matt's skills for this repo's harnesses.
+ * --copy: the skills CLI's symlinks are absolute paths, which break for anyone else who clones the repo.
+ */
+export function mattInstallArgs(root: string, options: InstallOptions = {}): string[] {
+  const skip = options.skip ?? [];
+  const unknown = skip.filter((name) => !MATT_SKILLS.includes(name));
+  if (unknown.length) throw new UsageError(`--skip takes Matt's skills openspec-matt installs (${MATT_SKILLS.join(", ")}), not: ${unknown.join(", ")}`);
+  const skills = MATT_SKILLS.filter((name) => !skip.includes(name));
+  return ["-y", SKILLS_CLI, "add", "mattpocock/skills", "-s", ...skills, "-a", ...harnesses(root, options), "--copy", "-y"];
+}
+
+function harnesses(root: string, options: InstallOptions): string[] {
+  if (options.agents?.length) return options.agents;
+  const path = join(root, OPENSPEC_TARGET);
+  const tools = existsSync(path)
+    ? readFileSync(path, "utf8").split(/\r?\n/).map((line) => line.trim().split(/\s+/)[0] ?? "").filter((tool) => tool !== "")
+    : [];
+  return tools.length ? tools.map((tool) => (tool === "claude" ? "claude-code" : tool)) : [UNIVERSAL_AGENT];
+}
+
+/** Claude Code reads only .claude/skills; every other harness here reads the universal .agents/skills. */
+function skillDirs(agents: string[]): string[] {
+  const dirs = new Set(agents.map((agent) => (agent === "claude-code" ? ".claude/skills" : ".agents/skills")));
+  return [...dirs];
 }
 
 function mergeConfig(root: string): void {

@@ -10,7 +10,7 @@ import { formatFinding } from "./lint/finding.js";
 const HELP = `openspec-matt - OpenSpec's stock workflow, archived into living specs, GLOSSARY.md and ADRs
 
 Usage:
-  openspec-matt init [--ci github|gitlab|none] [--install-matt]
+  openspec-matt init [--ci github|gitlab|none] [--install-matt] [--agents <id,...>] [--skip <skill,...>]
   openspec-matt base <change>              record fingerprints of the stories a change touches
   openspec-matt archive <change>           merge the change's story deltas into docs/specs/
   openspec-matt archive <change> --commit  commit the change with the golden files, then delete it
@@ -21,14 +21,27 @@ Usage:
 function main(argv: string[]): number {
   const [command, ...rest] = argv;
   const flags = new Set(rest.filter((a) => a.startsWith("--")));
-  const args = rest.filter((a, i) => !a.startsWith("--") && rest[i - 1] !== "--ci");
+  const valued = ["--ci", "--agents", "--skip"];
+  const args = rest.filter((a, i) => !a.startsWith("--") && !valued.includes(rest[i - 1] ?? ""));
+  const list = (flag: string) => {
+    const index = rest.indexOf(flag);
+    if (index < 0) return undefined;
+    const value = rest[index + 1];
+    if (!value || !/^[a-z0-9-]+(,[a-z0-9-]+)*$/.test(value)) throw new UsageError(`${flag} takes a comma-separated list of ids`);
+    return value.split(",");
+  };
 
   switch (command) {
     case "init": {
       const ciIndex = rest.indexOf("--ci");
       const ci = ciIndex >= 0 ? rest[ciIndex + 1] : undefined;
       if (ci !== undefined && !["github", "gitlab", "none"].includes(ci)) throw new UsageError("--ci takes github, gitlab or none");
-      const report = init(process.cwd(), { ci: ci as "github" | "gitlab" | "none" | undefined, installMatt: flags.has("--install-matt") });
+      const report = init(process.cwd(), {
+        ci: ci as "github" | "gitlab" | "none" | undefined,
+        installMatt: flags.has("--install-matt"),
+        agents: list("--agents"),
+        skip: list("--skip"),
+      });
       report.done.forEach((line) => console.log(`✓ ${line}`));
       if (report.next.length) console.log("\nNext:");
       report.next.forEach((line) => console.log(`  - ${line}`));
