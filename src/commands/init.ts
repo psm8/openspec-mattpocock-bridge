@@ -1,5 +1,6 @@
 import { execFileSync, execSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Scalar, parseDocument, type Document } from "yaml";
@@ -31,8 +32,10 @@ export interface InstallOptions {
   skip?: string[];
 }
 
-/** `openspec init` lists the harnesses it set up here, one OpenSpec tool id per line. */
+/** With project-scoped skills, `openspec init` lists the harnesses it set up here, one OpenSpec tool id per line. */
 const OPENSPEC_TARGET = ".agents/skills/.openspec-target";
+/** With machine-wide skills, OpenSpec links its skills into Claude Code's home folder, which reads no other. */
+const CLAUDE_GLOBAL_OPENSPEC = ".claude/skills/openspec-propose";
 /** The skills CLI's agent for the universal .agents/skills, which most harnesses read. */
 const UNIVERSAL_AGENT = "codex";
 
@@ -116,7 +119,8 @@ function harnesses(root: string, options: InstallOptions): string[] {
   const tools = existsSync(path)
     ? readFileSync(path, "utf8").split(/\r?\n/).map((line) => line.trim().split(/\s+/)[0] ?? "").filter((tool) => tool !== "")
     : [];
-  return tools.length ? tools.map((tool) => (tool === "claude" ? "claude-code" : tool)) : [UNIVERSAL_AGENT];
+  if (tools.length) return tools.map((tool) => (tool === "claude" ? "claude-code" : tool));
+  return existsSync(join(homedir(), CLAUDE_GLOBAL_OPENSPEC)) ? ["claude-code"] : [UNIVERSAL_AGENT];
 }
 
 /** Claude Code reads only .claude/skills; every other harness here reads the universal .agents/skills. */

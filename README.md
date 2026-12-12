@@ -28,7 +28,7 @@ npx openspec-matt init --install-matt
 - adds a CI lint job, unless a CI file already runs `openspec-matt lint`;
 - installs Matt's skills, pinned in `skills-lock.json`, for the harnesses `openspec init` set up.
 
-Skills go where each harness reads them: `.claude/skills` for Claude Code, the shared `.agents/skills` for Codex and most others. `init` reads the harness list `openspec init` wrote; pass `--agents claude-code,codex` (skills CLI agent ids) to choose yourself. A repo that brings its own test-first or review skill can leave Matt's out with `--skip tdd`.
+Skills go where each harness reads them: `.claude/skills` for Claude Code, the shared `.agents/skills` for Codex and most others. `init` follows `openspec init`: its harness list in a repo with project skills, or its Claude Code links in your home folder with machine-wide skills (OpenSpec's default). Pass `--agents claude-code,codex` (skills CLI agent ids) to choose yourself. A repo that brings its own test-first or review skill can leave Matt's out with `--skip tdd`.
 
 Re-run `init` after upgrading to refresh the schemas and guidance. It keeps your config and context, and adds the `matt-bootstrap` skill only while `docs/specs/` has no living spec.
 

@@ -9,10 +9,19 @@ import { lintRepo } from "../../src/commands/lint.js";
 import { UsageError } from "../../src/change.js";
 
 let root: string;
+let home: string;
+const savedHome = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "openspec-matt-init-"));
+  home = mkdtempSync(join(tmpdir(), "openspec-matt-home-"));
+  process.env.HOME = home;
+  process.env.USERPROFILE = home;
 });
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => {
+  Object.assign(process.env, savedHome);
+  rmSync(root, { recursive: true, force: true });
+  rmSync(home, { recursive: true, force: true });
+});
 
 describe("init", () => {
   it("needs openspec init first", () => {
@@ -110,6 +119,13 @@ describe("harness selection", () => {
   it("maps every listed OpenSpec tool to a skills CLI agent", () => {
     target("claude own-files\ncodex\ncursor\n");
     expect(agents(mattInstallArgs(root))).toEqual(["claude-code", "codex", "cursor"]);
+  });
+
+  it("follows OpenSpec's machine-wide skills when the repo has none", () => {
+    mkdirSync(join(root, "openspec"));
+    mkdirSync(join(home, ".agents/skills/openspec-propose"), { recursive: true });
+    mkdirSync(join(home, ".claude/skills/openspec-propose"), { recursive: true });
+    expect(agents(mattInstallArgs(root))).toEqual(["claude-code"]);
   });
 
   it("falls back to the universal .agents/skills when OpenSpec recorded no harness", () => {
