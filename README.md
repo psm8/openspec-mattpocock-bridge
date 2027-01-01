@@ -21,16 +21,17 @@ openspec init                        # OpenSpec's skills for your agent
 npx openspec-matt init --install-matt
 ```
 
-`init` does five things:
+`init` does six things:
 - copies the `matt` and `matt-lite` schemas into `openspec/schemas/`;
 - sets `openspec/config.yaml` (default schema, context, archive guidance);
 - creates `docs/specs/`;
 - adds a CI lint job, unless a CI file already runs `openspec-matt lint`;
+- adds the `system-design` skill ([below](#the-system-page));
 - installs Matt's skills, pinned in `skills-lock.json`, for the harnesses `openspec init` set up.
 
 Skills go where each harness reads them: `.claude/skills` for Claude Code, the shared `.agents/skills` for Codex and most others. `init` follows `openspec init`: its harness list in a repo with project skills, or its Claude Code links in your home folder with machine-wide skills (OpenSpec's default). Pass `--agents claude-code,codex` (skills CLI agent ids) to choose yourself. A repo that brings its own test-first or review skill can leave Matt's out with `--skip tdd`.
 
-Re-run `init` after upgrading to refresh the schemas and guidance. It keeps your config and context, and adds the `matt-bootstrap` skill only while `docs/specs/` has no living spec.
+Re-run `init` after upgrading to refresh the schemas, the guidance and the `system-design` skill. It keeps your config and context, and adds the `matt-bootstrap` skill only while `docs/specs/` has no living spec.
 
 Then run Matt's `/setup-matt-pocock-skills` to pick your issue tracker.
 
@@ -63,7 +64,7 @@ You can also edit `docs/specs/` by hand when you skip OpenSpec. CI lint keeps th
 | `openspec-matt base <change>` | Fingerprint the stories a change's deltas touch |
 | `openspec-matt archive <change>` | Merge the change's story deltas into `docs/specs/` (all or nothing) |
 | `openspec-matt archive <change> --commit` | Commit the change with the golden files, then delete it |
-| `openspec-matt lint` | Fail on spec format, duplicate story names, story deltas in active changes that archive would refuse, ADR file names or numbers, and changes left in `openspec/changes/archive/` or `openspec/specs/`; warn on long ADRs and glossary entries, and on dates and change history in living specs |
+| `openspec-matt lint` | Fail on spec format, duplicate story names, story deltas in active changes that archive would refuse, ADR file names or numbers, changes left in `openspec/changes/archive/` or `openspec/specs/`, and a [system page](#the-system-page) that is malformed or out of step with its ADRs; warn on long ADRs and glossary entries, and on dates and change history in living specs |
 | `openspec-matt bootstrap <capability...>` | Create empty living specs for `matt-bootstrap` to fill |
 
 ## Living spec format
@@ -92,6 +93,19 @@ The system SHALL create the order without an account.
 ```
 
 In a change, the same block is written as `### Requirement: Guest checkout` under `## ADDED|MODIFIED|REMOVED|RENAMED Requirements`, so `openspec validate --strict` still applies. Why the spec is living, when Matt treats it as a disposable snapshot: [ADR-0001](docs/adr/0001-living-spec-diverges-from-matt.md).
+
+## The system page
+
+Specs and ADRs each hold one piece. `docs/system.md` is the optional page above them: what the system does, what it promises, a clickable Mermaid map, and the decisions behind each part. It links and repeats nothing. Type `/system-design` to make it, or to reshape the system before a big change; the skill grills you and brings the [template](assets/skills/system-design/TEMPLATE.md).
+
+Once the page exists, `openspec-matt lint` checks that:
+
+- it has the template's sections, in order;
+- every promise links the ADR or spec that decided it;
+- every box on a map opens a part under *Decisions by part* (or is marked `:::outside`), and every part there has a box;
+- links to files and headings in the repo work, and every ADR is linked, except superseded ones and a `0000-` template.
+
+It cannot tell whether the map matches the code. Archive commits the page with the other golden files.
 
 ## Development
 

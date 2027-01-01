@@ -40,6 +40,7 @@ describe("init", () => {
     expect(existsSync(join(root, ".github/workflows/openspec-matt.yml"))).toBe(true);
     expect(existsSync(join(root, ".agents/skills/matt-bootstrap/SKILL.md"))).toBe(true);
     expect(existsSync(join(root, ".claude/skills/matt-bootstrap"))).toBe(false);
+    for (const file of ["SKILL.md", "TEMPLATE.md"]) expect(existsSync(join(root, ".agents/skills/system-design", file))).toBe(true);
     const config = parse(readFileSync(join(root, "openspec/config.yaml"), "utf8"));
     expect(config.schema).toBe("matt");
     expect(config.operations.archive.guidance).toEqual(expect.arrayContaining([expect.stringContaining("openspec-matt archive")]));
