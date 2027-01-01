@@ -90,6 +90,7 @@ describe("archive", () => {
     recordBase(root, "add-receipts");
     mergeChange(root, "add-receipts");
     write("GLOSSARY.md", "# Shop\n\n## Language\n\n**Receipt**: Proof of payment.\n");
+    write("docs/system.md", "# Shop\n");
     write("notes.txt", "unrelated work in progress\n");
 
     const outcome = commitChange(root, "add-receipts");
@@ -100,6 +101,7 @@ describe("archive", () => {
       "GLOSSARY.md",
       "docs/specs/checkout.md",
       "docs/specs/receipts.md",
+      "docs/system.md",
       "openspec/changes/add-receipts/.openspec.yaml",
       "openspec/changes/add-receipts/proposal.md",
       "openspec/changes/add-receipts/specs/checkout/spec.md",

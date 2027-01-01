@@ -11,6 +11,7 @@ import {
   type Change,
 } from "../change.js";
 import { git, stagedFiles } from "../git.js";
+import { SYSTEM_PAGE } from "../lint/system.js";
 import { MergeConflict, mergeDelta } from "../merge/merge.js";
 import { lintLivingSpec } from "../spec/lint.js";
 
@@ -79,7 +80,7 @@ export interface CommitOutcome {
   openTasks: number;
 }
 
-const GOLDEN_PATHS = [SPECS_DIR, "docs/adr", "GLOSSARY.md", "GLOSSARY-MAP.md"];
+const GOLDEN_PATHS = [SPECS_DIR, "docs/adr", "GLOSSARY.md", "GLOSSARY-MAP.md", SYSTEM_PAGE];
 
 /**
  * Step 2 of archive: commit the change folder together with the golden files, then delete the

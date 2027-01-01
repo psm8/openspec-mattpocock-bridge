@@ -74,10 +74,16 @@ export function init(root: string, options: InitOptions = {}): InitReport {
     }
   }
 
-  // The skill drafts the first living specs; once there are any, it has nothing left to do.
+  const skills = skillDirs(harnesses(root, options));
+  for (const dir of skills) {
+    for (const file of ["SKILL.md", "TEMPLATE.md"]) copyAsset(`skills/system-design/${file}`, join(root, dir, "system-design", file));
+  }
+  report.done.push("added the system-design skill");
+
+  // The bootstrap skill drafts the first living specs; once there are any, it has nothing left to do.
   const hasSpecs = readdirSync(specs).some((name) => name.endsWith(".md"));
   if (!hasSpecs) {
-    for (const dir of skillDirs(harnesses(root, options))) {
+    for (const dir of skills) {
       copyAsset("skills/matt-bootstrap/SKILL.md", join(root, dir, "matt-bootstrap/SKILL.md"));
     }
     report.done.push("added the matt-bootstrap skill");

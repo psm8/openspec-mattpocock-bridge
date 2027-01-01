@@ -4,13 +4,14 @@ import { SPECS_DIR } from "../change.js";
 import { lintAdrs } from "../lint/adr.js";
 import type { Finding } from "../lint/finding.js";
 import { lintGlossary } from "../lint/glossary.js";
+import { lintSystemPage } from "../lint/system.js";
 import { lintDelta } from "../delta/lint.js";
 import { lintHistoricalLanguage } from "../spec/history.js";
 import { lintLivingSpec } from "../spec/lint.js";
 
 /**
- * Lints every golden file under `root` (living specs, ADR numbering/size, the glossary) and the
- * story deltas of active changes.
+ * Lints every golden file under `root` (living specs, ADR numbering/size, the glossary, the system
+ * page) and the story deltas of active changes.
  */
 export function lintRepo(root: string): Finding[] {
   const findings: Finding[] = [];
@@ -37,6 +38,7 @@ export function lintRepo(root: string): Finding[] {
     if (existsSync(path)) findings.push(...lintGlossary(readFileSync(path, "utf8"), glossary));
   }
 
+  findings.push(...lintSystemPage(root));
   findings.push(...lintActiveDeltas(root));
   findings.push(...lintLeftovers(root));
   return findings;

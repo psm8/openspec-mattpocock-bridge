@@ -6,6 +6,7 @@ context: |
   - docs/specs/<capability>.md: living specs, one per capability. openspec/specs/ stays empty.
   - GLOSSARY.md: the domain language. Use its terms; avoid the words on its _Avoid_ lines.
   - docs/adr/: architecture decisions.
+  - docs/system.md, if present: the whole system on one page, with its promises and the decisions behind each part.
   - The issue tracker in docs/agents/issue-tracker.md: tickets and their history.
   Everything in openspec/changes/ is disposable; archive turns it into golden files.
 
@@ -36,8 +37,11 @@ operations:
         surprising without context, and a real trade-off; otherwise fold it into the spec's
         Implementation Decisions and delete it.
       - >-
-        Run `npx openspec-matt lint`, show the user `git diff` of docs/specs, GLOSSARY.md and
-        docs/adr, and wait for approval.
+        If docs/system.md exists, link the specs this change created: under "What it does", and
+        under the part whose decisions they hold. Remove links to ADRs you deleted.
+      - >-
+        Run `npx openspec-matt lint`, show the user `git diff` of docs/specs, GLOSSARY.md,
+        docs/adr and docs/system.md, and wait for approval.
       - >-
         Run `npx openspec-matt archive <change-name> --commit`. It commits the archived change with
         the golden files, then deletes it (and anything under openspec/specs/) in a second commit.
